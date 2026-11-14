@@ -301,3 +301,39 @@ test('reviewed plans are frozen and caller-owned arrays cannot change an awaited
   assert.equal(f.calls[0].survivor.id, newer.id);
   assert.equal(f.calls[0].losers[0].id, older.id);
 });
+
+
+test('current transaction API is preferred and preserves receiver binding', async () => {
+  const f = fixture();
+  const older = f.item(1), newer = f.item(2);
+  let checks = 0;
+  f.Zotero.DB.inTransaction = function () { assert.equal(this, f.Zotero.DB); checks++; return false; };
+  f.Zotero.DB.transactionInProgress = () => { throw Error('legacy check must not override current API'); };
+  await f.argus.mergeGroup(f.argus.planGroups([[older,newer]]).plans[0]);
+  assert.equal(checks, 2);
+  assert.equal(f.calls.length, 1);
+});
+
+test('both transaction APIs refuse busy state before mutation', async () => {
+  for (const api of ['inTransaction', 'transactionInProgress']) {
+    const f = fixture();
+    const older = f.item(1), newer = f.item(2);
+    f.Zotero.DB[api] = () => true;
+    await assert.rejects(f.argus.mergeGroup(f.argus.planGroups([[older,newer]]).plans[0]), /Zotero is busy/);
+    assert.equal(f.calls.length, 0);
+    assert.equal(newer.dirty, false);
+    assert.equal(older.deleted, false);
+  }
+});
+
+test('unknown or malformed transaction APIs fail closed', async () => {
+  for (const value of [undefined, false, () => undefined, () => 0]) {
+    const f = fixture();
+    const older = f.item(1), newer = f.item(2);
+    f.Zotero.DB.transactionInProgress = value;
+    await assert.rejects(f.argus.mergeGroup(f.argus.planGroups([[older,newer]]).plans[0]), /transaction.state|transaction state/);
+    assert.equal(f.calls.length, 0);
+    assert.equal(newer.dirty, false);
+    assert.equal(older.deleted, false);
+  }
+});

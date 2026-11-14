@@ -242,6 +242,19 @@ Zotero.ArgusOne = {
     }
   },
 
+  transactionActive() {
+    const check = typeof Zotero.DB.inTransaction === "function"
+      ? Zotero.DB.inTransaction : Zotero.DB.transactionInProgress;
+    if (typeof check !== "function") {
+      throw new Error("This Zotero version does not expose a supported transaction-state check; no merge was started");
+    }
+    const active = check.call(Zotero.DB);
+    if (typeof active !== "boolean") {
+      throw new Error("Zotero returned an invalid transaction state; no merge was started");
+    }
+    return active;
+  },
+
   async mergeGroup(plan) {
     const lifecycle = this.lifecycle;
     this.assertActive(lifecycle);
@@ -254,13 +267,13 @@ Zotero.ArgusOne = {
     const merge = this.nativeMerge();
     // The native operation starts its own transaction. Never nest it: the
     // installed Zotero API waits for an existing transaction instead of nesting.
-    if (Zotero.DB.transactionInProgress()) throw new Error("Zotero is busy; wait and rescan before merging");
+    if (this.transactionActive()) throw new Error("Zotero is busy; wait and rescan before merging");
     this.validateGroup(items);
     if (items.some((item, i) => this.snapshot(item) !== plan.snapshots[i])) {
       throw new Error("Items changed after preview; rescan before merging");
     }
     const scope = await this.recoveryScope(items);
-    if (Zotero.DB.transactionInProgress()) throw new Error("Zotero is busy; wait and rescan before merging");
+    if (this.transactionActive()) throw new Error("Zotero is busy; wait and rescan before merging");
     this.validateGroup(items);
     if (items.some((item, i) => this.snapshot(item) !== plan.snapshots[i])) {
       throw new Error("Items changed after preview; rescan before merging");
