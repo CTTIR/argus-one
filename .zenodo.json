@@ -6,7 +6,8 @@
   "description": "<p>Argus One is a plugin for the Zotero reference manager that merges duplicate bibliographic entries identified by their digital object identifier. When duplicates are found it keeps the field values of the most recent record and combines tags, related items and collection memberships across all copies, so that no categorisation is lost in the merge. Attachments and notes are re-parented onto the surviving record and the older copies are moved to the trash, with the whole operation carried out in a single transaction so that a failure cannot leave the library half-merged. It is aimed at researchers maintaining large shared reference libraries where duplicates accumulate over time.</p>",
   "creators": [
     {
-      "name": "Heller, Raban"
+      "name": "Heller, Raban",
+      "affiliation": "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"
     }
   ],
   "contributors": [],
