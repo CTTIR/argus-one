@@ -29,28 +29,32 @@ release or automatic update feed has been published.
 
 ## Review and merge
 
-Open **Tools → Argus One: merge DOI duplicates…**. The preview lists each DOI,
-newest survivor key/title, and older record keys. Same-type, non-trashed personal
-library items are eligible; incompatible groups, unsaved edits and changed
-previews are refused. An item with an invalid DOI or conflicting Extra identifiers
-is not guessed.
+Open **Tools → Argus One: merge DOI duplicates…**. For each DOI, the preview
+lists the key and title of the most recent record to be retained and the keys
+of the older records. Eligible items must belong to the personal library, be
+of the same type and be outside the trash. Incompatible groups, unsaved edits
+and changes to the preview preclude merging. No match is inferred if the DOI
+is invalid or the identifiers in Extra conflict.
 
-Native Zotero merging preserves collection/tag behavior, child and annotation
-remapping, incoming relations and replacement identity for citations. It can
-consolidate attachments by native PDF text or web-title matching, including
-files that are not byte-identical, and uses the earliest `dateAdded` for the
-merged record. Newest field selection is made before that native timestamp rule.
+The native Zotero merge preserves collection and tag behaviour, remapping of
+child items and annotations, incoming relations and the replacement identity
+used for citations. Attachments can be consolidated by native PDF text or
+web-title matching even if the files differ at the byte level. The earliest
+`dateAdded` is assigned to the merged record. The most recent field values are
+selected before this timestamp rule is applied.
 
-Each group is a separate transaction. If a later group fails, completed groups
-remain merged and the result dialog reports them. Keep a full data-directory
-backup, inspect results before emptying trash, and rerun Workbench extraction
-and audit after record or attachment identities change. Native merge is not
-nested inside another database transaction.
+Each group is processed in a separate transaction. If a subsequent group
+fails, the groups already merged remain so and are listed in the result
+dialog. Retain a complete backup of the data directory and inspect the results
+before emptying the trash. Repeat the Workbench extraction and audit whenever
+record or attachment identities change. The native merge is not nested within
+another database transaction.
 
-DOI normalization removes known URL/`doi:` prefixes, folds case, and requires
-`10.` plus 4–9 digits, `/`, and a non-whitespace suffix. Suffix punctuation is
-preserved. No fuzzy matching, group-library changes or permanent deletion is
-performed. A shared DOI is a grouping key, not proof against misassigned metadata.
+DOI normalisation removes recognised URL/`doi:` prefixes and folds case. The
+required format comprises `10.` followed by 4–9 digits, `/` and a suffix
+without whitespace. Punctuation in the suffix is preserved. No fuzzy matching,
+changes to group libraries or permanent deletion are performed. A shared DOI
+identifies a group but does not exclude misassignment of metadata.
 
 The citation below identifies the published 0.1.0 release; this local candidate
 has not been given a new release DOI.
