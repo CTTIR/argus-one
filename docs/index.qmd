@@ -9,7 +9,7 @@ date: last-modified
 
 ## Current local candidate
 
-Version **0.1.1** uses Zotero's native merge operation after choosing the newest
+Version **0.1.2** uses Zotero's native merge operation after choosing the newest
 record's values and filling valid empty fields. It targets Zotero 9 through 11.
 On Linux, merge and native Undo passed on Zotero 10 and 11. Zotero 9.0.6
 supports merging but lacks native Undo. You must confirm a full backup on
@@ -23,8 +23,8 @@ python3 tools/build.py
 python3 tools/build.py --check
 ```
 
-Install `dist/argus-one-0.1.1.xpi` in a disposable Zotero profile first. The root
-0.1.0 archives are preserved historical files, not the current build. No 0.1.1
+Install `dist/argus-one-0.1.2.xpi` in a disposable Zotero profile first. The root
+0.1.0 archives are preserved historical files, not the current build. No 0.1.2
 release or automatic update feed has been published.
 
 ## Review and merge
@@ -34,7 +34,8 @@ lists the key and title of the most recent record to be retained and the keys
 of the older records. Eligible items must belong to the personal library, be
 of the same type and be outside the trash. Incompatible groups, unsaved edits
 and changes to the preview preclude merging. No match is inferred if the DOI
-is invalid or the identifiers in Extra conflict.
+is invalid or the identifiers in Extra conflict. Conflicting or malformed PMID
+or PMCID values in native fields or Extra exclude the entire DOI group.
 
 The native Zotero merge preserves collection and tag behaviour, remapping of
 child items and annotations, incoming relations and the replacement identity

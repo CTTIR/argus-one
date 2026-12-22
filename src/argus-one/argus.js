@@ -113,6 +113,29 @@ Zotero.ArgusOne = {
     });
   },
 
+  // Check the whole DOI group. Dropping one conflicting record could still
+  // leave a misleading pair of siblings eligible for an automatic merge.
+  validatePubMedIDs(items) {
+    for (const [field, valid] of [["PMID", /^[1-9]\d*$/], ["PMCID", /^PMC[1-9]\d*$/]]) {
+      const fieldID = Zotero.ItemFields.getID(field);
+      const marker = new RegExp("^\\s*" + field + "\\s*:\\s*(.*)$", "i");
+      const values = new Set();
+      for (const item of items) {
+        if (fieldID && Zotero.ItemFields.isValidForType(fieldID, item.itemTypeID)) {
+          const value = item.getField(field);
+          if (value) values.add(String(value).trim().toUpperCase());
+        }
+        for (const line of String(item.getField("extra") || "").split(/[\r\n\u2028\u2029]/)) {
+          const match = marker.exec(line);
+          if (match) values.add(match[1].trim().toUpperCase());
+        }
+      }
+      if (values.size > 1 || [...values].some(value => !valid.test(value))) {
+        throw new Error(field + " values are invalid or disagree within this DOI group");
+      }
+    }
+  },
+
   validateGroup(items) {
     if (!Array.isArray(items) || items.length < 2) throw new Error("A merge needs at least two items");
     const ids = new Set(items.map(item => item.id));
@@ -134,6 +157,7 @@ Zotero.ArgusOne = {
         throw new Error("An item has an invalid dateAdded value; review it before merging");
       }
     }
+    this.validatePubMedIDs(items);
     return doi;
   },
 
@@ -149,16 +173,25 @@ Zotero.ArgusOne = {
     search.addCondition("itemType", "isNot", "attachment");
     search.addCondition("itemType", "isNot", "note");
     search.addCondition("deleted", "false");
-    const items = await Zotero.Items.getAsync(await search.search());
+    const ids = await search.search();
     const byDOI = new Map();
-    for (const item of items) {
+    // Load only missing data, in Zotero's own dependency order. A full reload
+    // per item repeats database reads and can disturb the user's pending edits.
+    const batchSize = 500;
+    for (let start = 0; start < ids.length; start += batchSize) {
       this.assertActive(lifecycle);
-      if (!item?.isRegularItem() || !item.isTopLevelItem() || item.deleted || item.libraryID !== libraryID) continue;
-      await item.loadAllData();
-      const doi = this.getItemDOI(item);
-      if (!doi) continue;
-      if (!byDOI.has(doi)) byDOI.set(doi, []);
-      byDOI.get(doi).push(item);
+      const batch = await Zotero.Items.getAsync(ids.slice(start, start + batchSize));
+      const items = batch.filter(item => item?.isRegularItem() && item.isTopLevelItem()
+        && !item.deleted && item.libraryID === libraryID);
+      this.assertActive(lifecycle);
+      await Zotero.Items.loadDataTypes(items);
+      this.assertActive(lifecycle);
+      for (const item of items) {
+        const doi = this.getItemDOI(item);
+        if (!doi) continue;
+        if (!byDOI.has(doi)) byDOI.set(doi, []);
+        byDOI.get(doi).push(item);
+      }
     }
     return [...byDOI.values()].filter(items => items.length > 1);
   },
@@ -270,6 +303,7 @@ Zotero.ArgusOne = {
     if (this.needsRestart) throw new Error("Restart Zotero to reload library state before another merge");
     const items = await Zotero.Items.getAsync(plan.ids);
     if (items.length !== plan.ids.length || items.some(item => !item)) throw new Error("A reviewed item is missing; rescan");
+    if (items.some(item => item.hasChanged())) throw new Error("An item has unsaved edits; save them and rescan");
     for (const item of items) await item.loadAllData();
     const merge = this.nativeMerge();
     // The native operation starts its own transaction. Never nest it: the

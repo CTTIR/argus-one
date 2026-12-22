@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Candidate 0.1.2 checks PMID and PMCID consistency across each DOI group.
+  Scan in batches using Zotero's cache to preserve pending edits and avoid
+  repeated reads. The macOS desktop test exercises the Tools menu via popup events.
+
 - Reject conflicts between the DOI field and Extra. Stop discovery on disable.
 - Verify the displayed Tools menu label and require backup confirmation on hosts
   without native merge Undo. Check SHA-256 receipts alongside both archives.

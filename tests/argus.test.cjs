@@ -47,7 +47,7 @@ function fixture(options = {}) {
     UndoHistory: { canUndo() {}, undo() {} }, debug() {}, Libraries: {userLibraryID: 1, get: () => ({editable: true, waitForDataLoad: async () => {}})},
     Search: class { addCondition() {} async search() { return [...items.keys()]; } },
     ItemFields: {getID: name => name, isValidForType: () => true},
-    Items: {getAsync: async ids => ids.map(id => items.get(id)), merge: nativeMerge},
+    Items: {getAsync: async ids => ids.map(id => items.get(id)), async loadDataTypes() {}, merge: nativeMerge},
     URI: {getItemURI: item => `item:${item.id}`},
     Relations: {
       getByObject: async (type, uri) => [...items.values()]
@@ -263,7 +263,7 @@ test('shutdown during loading cancels writes, including after the same object is
     const plan = f.argus.planGroups([[older, newer]]).plans[0];
     older.loadAllData = async () => {
       f.argus.shutdown();
-      if (restart) f.argus.init({id: 'test', version: '0.1.1', rootURI: ''});
+      if (restart) f.argus.init({id: 'test', version: '0.1.2', rootURI: ''});
     };
     await assert.rejects(f.argus.mergeGroup(plan), /disabled/);
     assert.equal(f.calls.length, 0);
@@ -357,11 +357,11 @@ test('dedicated DOI must agree with every Extra declaration, across line endings
 
 test('manual stop during discovery stops loading further records', async () => {
   const f = fixture();
-  f.item(1).loadAllData = async () => f.argus.shutdown();
-  let extraLoads = 0;
-  f.item(2).loadAllData = async () => { extraLoads++; };
+  for (let i = 1; i <= 501; i++) f.item(i);
+  let loads = 0;
+  f.Zotero.Items.loadDataTypes = async () => { loads++; f.argus.shutdown(); };
   await f.argus.runInteractive(f.window);
-  assert.equal(extraLoads, 0);
+  assert.equal(loads, 1);
   assert.equal(f.calls.length, 0);
 });
 
@@ -374,5 +374,58 @@ test('hosts without native undo require a separate backup confirmation', async (
   await f.argus.runInteractive(f.window);
   assert.equal(prompts.length, 2);
   assert.match(prompts[1], /no native merge Undo.*backup/);
+  assert.equal(f.calls.length, 0);
+});
+
+test('conflicting or malformed PubMed identifiers block the entire DOI group', async () => {
+  for (const extra of ['PMID: 456', 'PMID: 123\rPMID: 456', 'PMID: 0', 'PMID:', 'PMCID: PMC987']) {
+    const f = fixture();
+    const a = f.item(1), b = f.item(2), c = f.item(3);
+    a.fields.PMID = '123';
+    a.fields.extra = 'PMCID: PMC321';
+    const plan = f.argus.planGroups([[a, b, c]]).plans[0];
+    c.fields.extra = extra;
+    const review = f.argus.planGroups(await f.argus.findDuplicateGroups(1));
+    assert.equal(review.plans.length, 0);
+    assert.equal(review.skipped.length, 1);
+    assert.match(review.skipped[0].reason, /PMID|PMCID/);
+    await assert.rejects(f.argus.mergeGroup(plan), /PMID|PMCID/);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test('agreeing native and Extra PubMed identifiers permit incomplete siblings', () => {
+  const f = fixture(), a = f.item(1), b = f.item(2), c = f.item(3);
+  a.fields.PMID = '123';
+  a.fields.PMCID = 'PMC321';
+  b.fields.extra = 'pmid: 123\u2028PMCID: pmc321';
+  assert.equal(f.argus.planGroups([[a, b, c]]).plans.length, 1);
+  f.Zotero.ItemFields.getID = name => name === 'DOI' ? name : false;
+  f.Zotero.ItemFields.isValidForType = id => { assert.ok(id); return true; };
+  c.fields.extra = 'PMID: 456';
+  assert.equal(f.argus.planGroups([[a, b, c]]).plans.length, 0);
+});
+
+test('discovery groups across batch boundaries without reloading cached objects', async () => {
+  const f = fixture();
+  for (let i = 1; i <= 1001; i++) {
+    const row = f.item(i);
+    row.fields.DOI = '10.1234/record' + (i === 1001 ? 1 : i);
+    row.loadAllData = async () => assert.fail('discovery must not reload an item');
+  }
+  const sizes = [];
+  f.Zotero.Items.loadDataTypes = async rows => sizes.push(rows.length);
+  const groups = await f.argus.findDuplicateGroups(1);
+  assert.deepEqual(sizes, [500, 500, 1]);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(Array.from(groups[0], row => row.id), [1, 1001]);
+});
+
+test('pending edits invalidate the plan before any merge reload', async () => {
+  const f = fixture(), a = f.item(1), b = f.item(2);
+  const plan = f.argus.planGroups([[a,b]]).plans[0];
+  a.dirty = true;
+  b.loadAllData = async () => assert.fail('unexpected reload');
+  await assert.rejects(f.argus.mergeGroup(plan), /unsaved/);
   assert.equal(f.calls.length, 0);
 });

@@ -1,4 +1,4 @@
-# Argus One 0.1.1 candidate
+# Argus One 0.1.2 candidate
 
 A DOI duplicate merger for Zotero 9 through 11. On hosts without native
 merge Undo, including 9.0.6, an additional confirmation requires a full backup.
@@ -8,7 +8,8 @@ Plugins → Install Plugin From File. Keep a full library backup before real use
 
 Tools → Argus One: merge DOI duplicates… previews DOI groups and record keys.
 Only personal-library regular items of one type with valid exact DOI identity
-are eligible. The newest record's field values win; empty fields and absent
+are eligible. Malformed or conflicting PMID or PMCID values block the whole group.
+The newest record's field values win; empty fields and absent
 creators are filled from older copies. Zotero's native merge handles collections,
 tags, children, replacement/citation identity, related links and Undo where available.
 It can consolidate attachments by PDF text or web title, even when files differ,

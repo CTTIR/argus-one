@@ -20,21 +20,45 @@ async function runFixture(Zotero, IOUtils, root, checks) {
     const doc = Zotero.getMainWindow().document;
     const tools = doc.getElementById("menu_ToolsPopup");
     const command = () => tools.querySelector('[data-l10n-id="argus-one-menu-merge"]');
-    tools.openPopup(doc.documentElement, "after_start", 10, 10, false, false);
+    // Cocoa owns the macOS menubar. XUL openPopup() stays closed there, so
+    // exercise Zotero's own popup handler and menu manager via their events.
+    const menuEvent = name => tools.dispatchEvent(new doc.defaultView.Event(name, {
+      bubbles: true, cancelable: name === "popupshowing"
+    }));
+    if (Zotero.isMac) menuEvent("popupshowing");
+    else tools.openPopup(doc.documentElement, "after_start", 10, 10, false, false);
     try {
       for (let i = 0; i < 100 && !command()?.label; i++) await Zotero.Promise.delay(50);
-      ok(A.menuRegistrationID && command()?.label.includes("Argus One") && !command().hidden,
-        "visible Tools menu command has a localized label");
+      ok(A.menuRegistrationID && command()?.label.includes("Argus One") && !command().hidden
+        && !command().disabled && tools.querySelectorAll('[data-l10n-id="argus-one-menu-merge"]').length === 1,
+        "Tools menu has one enabled, localized Argus One command");
     } finally {
-      tools.hidePopup();
+      if (Zotero.isMac) {
+        menuEvent("popuphiding");
+        menuEvent("popuphidden");
+      } else tools.hidePopup();
     }
     const conflict = await item("Synthetic conflicting record", doi);
     conflict.setField("extra", "DOI: 10.1234/other");
     await conflict.saveTx();
+    const editing = await item("Synthetic uncommitted changes", doi + "pending");
+    editing.setField("title", "Pending edit");
     const found = await A.findDuplicateGroups(old.libraryID);
+    ok(editing.hasChanged() && editing.getField("title") === "Pending edit",
+      "duplicate discovery leaves unsaved edits intact");
+    await editing.saveTx();
     const matches = found.filter(group => group.some(row => row.id === old.id));
     ok(matches.length === 1 && matches[0].length === 2 && matches[0].includes(recent),
       "native search excludes conflicting DOI declarations");
+    const pair = [await item("First PMID", doi + "p"), await item("Second PMID", doi + "p")];
+    for (const [index, row] of pair.entries()) {
+      row.setField("extra", "PMID: " + (1234 + index));
+      await row.saveTx();
+      await row.loadAllData();
+    }
+    const blocked = A.planGroups([pair]);
+    ok(!blocked.plans.length && blocked.skipped[0]?.reason.includes("PMID")
+      && pair.every(row => !row.deleted), "conflicting PubMed IDs prevent a native merge");
     const plans = A.planGroups(matches);
     ok(plans.plans.length===1 && plans.skipped.length===0, 'native items create one review plan');
     ok(!old.deleted && note.parentID===old.id, 'preview does not mutate');
