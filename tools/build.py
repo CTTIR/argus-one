@@ -19,7 +19,7 @@ def archive(prefix=''):
     with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
         for name in sorted([*FILES, 'LICENSE']):
             path = ROOT / name if name == 'LICENSE' else SOURCE / name
-            if path.is_symlink() or not path.is_file():
+            if path.resolve() != path or not path.is_file():
                 raise ValueError(f'Missing or unsafe source file: {path}')
             info = zipfile.ZipInfo(prefix + name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
@@ -74,8 +74,12 @@ def main():
             write_new(path, body)
         receipt[name] = hashlib.sha256(body).hexdigest()
         print(f'{receipt[name]}  {path}')
-    if not args.check:
-        receipt_path = args.output / f'argus-one-{version}-sha256.json'
+    receipt_path = args.output / f'argus-one-{version}-sha256.json'
+    if args.check:
+        if (receipt_path.is_symlink() or not receipt_path.is_file()
+                or json.loads(receipt_path.read_text()) != receipt):
+            raise ValueError(f'Missing or incorrect checksum receipt: {receipt_path}')
+    else:
         if receipt_path.is_symlink():
             raise ValueError(f'Checksum receipt must not be a symlink: {receipt_path}')
         data = json.dumps(receipt, indent=2) + '\n'

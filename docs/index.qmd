@@ -10,10 +10,10 @@ date: last-modified
 ## Current local candidate
 
 Version **0.1.1** uses Zotero's native merge operation after choosing the newest
-record's values and filling valid empty fields. The manifest declares Zotero
-9.0–10.0.*; installed 10.0.5 API inspection and adapter regression tests support
-this candidate, while live-profile validation is recorded in
-[the audit](AUDIT-2026-10-30.md).
+record's values and filling valid empty fields. It targets Zotero 9 through 11.
+On Linux, merge and native Undo passed on Zotero 10 and 11. Zotero 9.0.6
+supports merging but lacks native Undo. You must confirm a full backup on
+hosts without Undo. Restoring from Trash cannot reverse all merge changes.
 
 Build from the repository root:
 
@@ -56,7 +56,7 @@ without whitespace. Punctuation in the suffix is preserved. No fuzzy matching,
 changes to group libraries or permanent deletion are performed. A shared DOI
 identifies a group but does not exclude misassignment of metadata.
 
-The citation below identifies the published 0.1.0 release; this local candidate
+The citation below describes version 0.1.0. The local candidate
 has not been given a new release DOI.
 
 ## Citing Argus One
@@ -75,7 +75,7 @@ metadata lives in
   version = {0.1.0},
   license = {MIT},
   url     = {https://github.com/CTTIR/argus-one},
-  note    = {Published 0.1.0 release}
+  note    = {Historical version 0.1.0}
 }
 ```
 

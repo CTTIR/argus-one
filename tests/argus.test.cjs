@@ -44,7 +44,7 @@ function fixture(options = {}) {
     survivor.dirty = false;
   };
   const Zotero = {
-    debug() {}, Libraries: {userLibraryID: 1, get: () => ({editable: true, waitForDataLoad: async () => {}})},
+    UndoHistory: { canUndo() {}, undo() {} }, debug() {}, Libraries: {userLibraryID: 1, get: () => ({editable: true, waitForDataLoad: async () => {}})},
     Search: class { addCondition() {} async search() { return [...items.keys()]; } },
     ItemFields: {getID: name => name, isValidForType: () => true},
     Items: {getAsync: async ids => ids.map(id => items.get(id)), merge: nativeMerge},
@@ -66,7 +66,7 @@ function fixture(options = {}) {
   }};
   vm.runInNewContext(source, {Zotero, Services, ChromeUtils});
   return {argus: Zotero.ArgusOne, item, calls, alerts, setBusy: value => busy = value,
-    window: {alert: value => alerts.push(value)}, Zotero, relationIndex};
+    window: {alert: value => alerts.push(value)}, Zotero, Services, relationIndex};
 }
 
 test('DOI normalization preserves suffix identity and rejects malformed keys', () => {
@@ -336,4 +336,43 @@ test('unknown or malformed transaction APIs fail closed', async () => {
     assert.equal(newer.dirty, false);
     assert.equal(older.deleted, false);
   }
+});
+
+test('dedicated DOI must agree with every Extra declaration, across line endings', async () => {
+  const { argus, item, calls } = fixture();
+  const first = item(1), other = item(2);
+  other.fields.extra = 'DOI : https://doi.org/10.1234/EXAMPLE';
+  assert.equal(argus.getItemDOI(other), first.fields.DOI);
+  const plan = argus.planGroups([[first, other]]).plans[0];
+  for (const extra of ['a\rDOI : 10.1234/other', 'DOI:\nReview', 'DOI: broken',
+      'DOI: 10.1234/example\u2028DOI: 10.1234/different']) {
+    other.fields.extra = extra;
+    assert.equal(argus.getItemDOI(other), null);
+    assert.deepEqual(Array.from(await argus.findDuplicateGroups(1)), []);
+    assert.equal(argus.planGroups([[first, other]]).plans.length, 0);
+    await assert.rejects(argus.mergeGroup(plan));
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('manual stop during discovery stops loading further records', async () => {
+  const f = fixture();
+  f.item(1).loadAllData = async () => f.argus.shutdown();
+  let extraLoads = 0;
+  f.item(2).loadAllData = async () => { extraLoads++; };
+  await f.argus.runInteractive(f.window);
+  assert.equal(extraLoads, 0);
+  assert.equal(f.calls.length, 0);
+});
+
+test('hosts without native undo require a separate backup confirmation', async () => {
+  const f = fixture();
+  f.item(1); f.item(2);
+  delete f.Zotero.UndoHistory;
+  const prompts = [];
+  f.Services.prompt.confirm = (_, title, message) => { prompts.push(message); return prompts.length === 1; };
+  await f.argus.runInteractive(f.window);
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1], /no native merge Undo.*backup/);
+  assert.equal(f.calls.length, 0);
 });

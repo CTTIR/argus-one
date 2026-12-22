@@ -28,6 +28,17 @@ class BuildTests(unittest.TestCase):
                     source = ROOT / name if name == 'LICENSE' else ROOT / 'src/argus-one' / name
                     self.assertEqual(bundle.read(name), source.read_bytes())
 
+    def test_check_refuses_missing_or_altered_receipts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp)
+            self.assertEqual(self.build(output).returncode, 0)
+            receipt = next(output.glob("*-sha256.json"))
+            receipt.write_text("{}")
+            self.assertNotEqual(self.build(output, "--check").returncode, 0)
+            receipt.unlink()
+            self.assertNotEqual(self.build(output, "--check").returncode, 0)
+            self.assertFalse(receipt.exists())
+
     def test_existing_different_artifact_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = pathlib.Path(tmp)

@@ -1,5 +1,5 @@
 /* Argus One — bootstrap.js
- * Lifecycle hooks for the declared Zotero 9/10 plugin range.
+ * Lifecycle hooks for the declared Zotero 9–11 plugin range.
  */
 
 const FTL_FILE = "argus-one.ftl";

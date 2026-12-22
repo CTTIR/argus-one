@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Reject conflicts between the DOI field and Extra. Stop discovery on disable.
+- Verify the displayed Tools menu label and require backup confirmation on hosts
+  without native merge Undo. Check SHA-256 receipts alongside both archives.
+- Support Zotero 11, check the active second library tab in desktop tests, and
+  reject incomplete or unexpected XPI members before temporary installation.
+
 - Integrate the maintenance audit with the newer native Zotero merge safeguards.
   Preserve numeric zero fields, reject partial or malformed Extra DOI lines and
   impossible timestamps, and exclude foreign-library discovery results.

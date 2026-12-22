@@ -84,13 +84,17 @@ Zotero.ArgusOne = {
   },
 
   getItemDOI(item) {
+    const values = [];
     const fieldID = Zotero.ItemFields.getID("DOI");
     if (Zotero.ItemFields.isValidForType(fieldID, item.itemTypeID)) {
       const dedicated = item.getField("DOI");
-      if (dedicated) return this.normalizeDOI(dedicated);
+      if (dedicated) values.push(this.normalizeDOI(dedicated));
     }
-    const matches = [...String(item.getField("extra") || "").matchAll(/(?:^|\n)[^\S\r\n]*DOI[^\S\r\n]*:[^\S\r\n]*([^\r\n]*)/gi)];
-    const values = matches.map(match => this.normalizeDOI(match[1]));
+    // A native field never overrides contradictory or incomplete review data.
+    for (const line of String(item.getField("extra") || "").split(/[\r\n\u2028\u2029]/)) {
+      const match = /^\s*DOI\s*:\s*(.*)$/i.exec(line);
+      if (match) values.push(this.normalizeDOI(match[1]));
+    }
     if (values.some(value => value === null)) return null;
     const identifiers = new Set(values);
     return identifiers.size === 1 ? [...identifiers][0] : null;
@@ -134,6 +138,8 @@ Zotero.ArgusOne = {
   },
 
   async findDuplicateGroups(libraryID) {
+    const lifecycle = this.lifecycle;
+    this.assertActive(lifecycle);
     if (libraryID !== Zotero.Libraries.userLibraryID) throw new Error("Only the personal library is supported");
     const library = Zotero.Libraries.get(libraryID);
     if (!library?.editable) throw new Error("The personal library is not editable");
@@ -146,6 +152,7 @@ Zotero.ArgusOne = {
     const items = await Zotero.Items.getAsync(await search.search());
     const byDOI = new Map();
     for (const item of items) {
+      this.assertActive(lifecycle);
       if (!item?.isRegularItem() || !item.isTopLevelItem() || item.deleted || item.libraryID !== libraryID) continue;
       await item.loadAllData();
       const doi = this.getItemDOI(item);
@@ -312,6 +319,10 @@ Zotero.ArgusOne = {
     }
   },
 
+  hasNativeUndo() {
+    return typeof Zotero.UndoHistory?.canUndo === "function" && typeof Zotero.UndoHistory?.undo === "function";
+  },
+
   async runInteractive(window) {
     if (this.needsRestart) { window.alert("Restart Zotero to reload library state before another merge."); return; }
     if (this.running) { window.alert("Argus One is already running."); return; }
@@ -331,9 +342,13 @@ Zotero.ArgusOne = {
       const ok = Services.prompt.confirm(window, "Argus One — review DOI merge plan",
         preview + `\n\n${plans.length} groups eligible; ${skipped.length} groups skipped for review.\n\n` +
         "Newest record values win; empty fields are filled. Zotero performs each group as its own native merge, " +
-        "including attachment consolidation and citation links. Its earliest dateAdded is retained.\n\n" +
+        "which may consolidate files with different bytes. Citation links and the earliest dateAdded are retained.\n\n" +
         "If a group fails, earlier successful groups remain merged. Keep a full library backup. Proceed?");
       if (!ok) return;
+      this.assertActive(lifecycle);
+      if (!this.hasNativeUndo() && !Services.prompt.confirm(window, "Argus One — no native Undo",
+          "This Zotero version has no native merge Undo. Restoring from Trash cannot reverse a merge. "
+          + "Do you have a complete backup and want to proceed?")) return;
       for (const plan of plans) {
         this.assertActive(lifecycle);
         const result = await this.mergeGroup(plan);

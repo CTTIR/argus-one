@@ -10,10 +10,11 @@ Only personal-library items of the same type are eligible.
 
 ## Compatibility and status
 
-The current local candidate is **0.1.1**. The manifest declares Zotero 9.0 through
-10.0.*. Zotero 10.0.5/10.0.6 API source was inspected; the application is now
-observed at **10.0.7**. Adapter tests pass, but **live plugin qualification has
-not been run**. See [audit and validation](docs/AUDIT-2026-10-30.md).
+The **0.1.1** candidate supports Zotero 9 through 11. Desktop checks on Linux
+covered DOI discovery, the Tools menu, merging, and child notes. Native Undo
+was verified on Zotero 10 and 11. **Zotero 9.0.6 lacks merge Undo.** On hosts
+without Undo, a second prompt asks you to confirm a full backup before merging.
+Restoring records from Trash alone cannot reverse a merge.
 
 The root `argus-one-0.1.0.xpi` and `argus-one-source.zip` are preserved historical
 artifacts. Their manifests differ from the former source and do not support
@@ -54,7 +55,7 @@ build presence do not mean the plugin is installed or enabled.
 Newest `dateAdded` wins, with higher item ID breaking ties. Existing survivor
 fields are kept; valid blank fields and missing creators are filled from newer
 siblings first. Zotero's native merge then handles collections, tags, incoming
-relations, replacement/citation identity, notes, attachments, and undo tracking.
+relations, replacement/citation identity, notes, attachments, and native Undo where available.
 It may consolidate attachments using native PDF text or web-title matching,
 even when files are not byte-identical, and retains the **earliest dateAdded**
 for the merged record. Those native semantics are intentional in 0.1.1.
@@ -75,8 +76,7 @@ allowed to finish safely, and its result remains part of the completed count.
 Normalization removes `doi:` and `https://(dx.)doi.org/` wrappers and folds case.
 It requires `10.` followed by 4–9 digits, `/`, and a non-whitespace suffix, while
 preserving suffix punctuation. An absent dedicated DOI can use a single,
-unambiguous `DOI:` entry in Extra. A malformed dedicated DOI or conflicting Extra
-identifiers is not guessed. Same DOI does not independently prove that records
+unambiguous `DOI:` entry in Extra. Every declared DOI must be valid and agree with the dedicated field when present. Same DOI does not independently prove that records
 are the same work: review wrong/misassigned DOIs before merging.
 
 No fuzzy matching of parent records, group-library changes, permanent deletion, or automatic
@@ -89,7 +89,7 @@ background merges are performed.
 - [Contributing and builds](CONTRIBUTING.md)
 - Existing published documentation: <https://cttir.github.io/argus-one/>
 
-The citation below identifies the published 0.1.0 software; the 0.1.1 candidate
+The citation below identifies the historical 0.1.0 software. The 0.1.1 candidate
 has not been published or assigned a new release DOI.
 
 ## How to cite this plugin
@@ -113,7 +113,7 @@ If Argus One supports your research, please cite it.
 
 > Heller, R. (2026). *Argus One: DOI-based duplicate merger for Zotero* (Version 0.1.0) [Computer software]. https://github.com/CTTIR/argus-one
 
-> Published 0.1.0 DOI: https://doi.org/10.5281/zenodo.21889976. The local 0.1.1 candidate has not been published.
+> Historical citation identifier: https://doi.org/10.5281/zenodo.21889976. The local 0.1.1 candidate has not been published.
 
 ## Links
 
@@ -170,4 +170,4 @@ python3 tools/test_zotero.py --zotero /Applications/Zotero.app/Contents/MacOS/zo
 
 The output directory must be new. The runner checks packaged bytes against this checkout, creates a fresh profile and synthetic data directory, verifies those actual paths inside Zotero, exercises real database operations and addon lifecycle, then stops only its owned child process group. Existing/default profiles are refused. Logs, exact host version, source/artifact hashes and fixture results remain in the output directory. No release is created and normal tests never launch or install the plugin.
 
-Bundled Word/LibreOffice installers, automatic sync, connector server, update checks, streaming, translator updates and retraction checks are disabled in the disposable profile. Fixture provider responses are local; these settings are not an operating-system network sandbox. The launcher supports macOS and Linux; Linux requires a display such as a separately managed Xvfb session. Actual host support must be qualified on each target version; the local reference run used Zotero 10.0.9. Python/Node unit tests remain separate from this opt-in desktop check.
+Bundled Word/LibreOffice installers, automatic sync, connector server, update checks, streaming, translator updates and retraction checks are disabled in the disposable profile. Fixture provider responses are local; these settings are not an operating-system network sandbox. The launcher supports macOS and Linux; Linux requires a display such as a separately managed Xvfb session. Actual host support must be qualified on each target version; the Linux checks included Zotero 10.0.10 and 11.0. Python/Node unit tests remain separate from this opt-in desktop check.
