@@ -12,7 +12,7 @@ stays available for manual review. Missing identifiers are allowed.
 
 ## Compatibility and status
 
-The **0.1.2** candidate supports Zotero 9 through 11. Desktop checks on Linux
+The **0.1.3** candidate supports Zotero 9 through 11. Earlier desktop checks on Linux
 covered DOI discovery, the Tools menu, merging, and child notes. Native Undo
 was verified on Zotero 10 and 11. **Zotero 9.0.6 lacks merge Undo.** On hosts
 without Undo, a second prompt asks you to confirm a full backup before merging.
@@ -20,7 +20,7 @@ Restoring records from Trash alone cannot reverse a merge.
 
 The root `argus-one-0.1.0.xpi` and `argus-one-source.zip` are preserved historical
 artifacts. Their manifests differ from the former source and do not support
-Zotero 10. Do not use them for this candidate. There is no published 0.1.2 release
+Zotero 10. Do not use them for this candidate. There is no published 0.1.3 release
 or functioning automatic update feed; updates are manual until publication.
 
 ## Build and install the candidate
@@ -33,7 +33,7 @@ python3 tools/build.py
 python3 tools/build.py --check
 ```
 
-The builder creates `dist/argus-one-0.1.2.xpi`, a corresponding source ZIP and
+The builder creates `dist/argus-one-0.1.3.xpi`, a corresponding source ZIP and
 SHA-256 receipt. Sorted inputs and fixed archive metadata make repeated builds
 identical. Existing different output files are never overwritten; select a new
 `--output PATH` directory for a revised build.
@@ -48,7 +48,7 @@ build presence do not mean the plugin is installed or enabled.
 ## Usage and merge policy
 
 1. Open **Tools → Argus One: merge DOI duplicates…**
-2. Review every DOI, survivor key/title, and list of older keys in the preview.
+2. Compare the keys and titles of every record under each DOI. Check any skipped groups and their reasons.
 3. Confirm to process the eligible groups. Mixed types, pending edits, malformed
    identifiers and otherwise unsafe groups are left for review.
 4. Review the library before emptying trash. Re-run Workbench extraction/audit
@@ -60,13 +60,16 @@ siblings first. Zotero's native merge then handles collections, tags, incoming
 relations, replacement/citation identity, notes, attachments, and native Undo where available.
 It may consolidate attachments using native PDF text or web-title matching,
 even when files are not byte-identical, and retains the **earliest dateAdded**
-for the merged record. Those native semantics are intentional in 0.1.2.
+for the merged record. Those native semantics are intentional in 0.1.3.
 
 Each group has its **own native transaction**. If a later group fails, earlier
 successful groups remain merged and the result dialog states how many completed.
-Children use their current saved content; pending child/annotation/related-item
-edits block merging. Failed merges reload affected object and relation caches;
-if recovery fails, restart Zotero before using the library again.
+Children use their current saved content. The plugin checks pending edits
+before loading missing data and again before merging. Unsaved changes to notes,
+attachments, annotations or incoming links stop the run, as do missing or
+reparented children. Failed merges reload affected object and relation caches.
+If recovery fails or changes remain pending, restart Zotero before using the
+library again.
 The native operation is never nested in another transaction. Pending database
 work or changes since preview stop application and require a fresh scan. Field
 errors are reported; they are not silently ignored while records are trashed.
@@ -91,7 +94,7 @@ background merges are performed.
 - [Contributing and builds](CONTRIBUTING.md)
 - Existing published documentation: <https://cttir.github.io/argus-one/>
 
-The citation below identifies the historical 0.1.0 software. The 0.1.2 candidate
+The citation below identifies the historical 0.1.0 software. The 0.1.3 candidate
 has not been published or assigned a new release DOI.
 
 ## How to cite this plugin
@@ -115,7 +118,7 @@ If Argus One supports your research, please cite it.
 
 > Heller, R. (2026). *Argus One: DOI-based duplicate merger for Zotero* (Version 0.1.0) [Computer software]. https://github.com/CTTIR/argus-one
 
-> Historical citation identifier: https://doi.org/10.5281/zenodo.21889976. The local 0.1.2 candidate has not been published.
+> Historical citation identifier: https://doi.org/10.5281/zenodo.21889976. The local 0.1.3 candidate has not been published.
 
 ## Links
 
@@ -170,6 +173,6 @@ python3 tools/test_zotero.py --zotero /Applications/Zotero.app/Contents/MacOS/zo
   --xpi /absolute/path/to/the-built-plugin.xpi --output /tmp/new-plugin-evidence
 ```
 
-The output directory must be new. The runner checks packaged bytes against this checkout, creates a fresh profile and synthetic data directory, verifies those actual paths inside Zotero, exercises real database operations and addon lifecycle, then stops only its owned child process group. Existing/default profiles are refused. Logs, exact host version, source/artifact hashes and fixture results remain in the output directory. No release is created and normal tests never launch or install the plugin.
+On macOS, close Zotero first and run one native check at a time. All profiles share a temporary directory. The output directory must be new. The runner checks packaged bytes against this checkout, creates a fresh profile and synthetic data directory, verifies those actual paths inside Zotero, exercises real database operations and addon lifecycle, then verifies clean shutdown and SQLite integrity. Forced cleanup is limited to the child process group it started. Existing/default profiles are refused. Logs, exact host version, source/artifact hashes and fixture results remain in the output directory. No release is created and normal tests never launch or install the plugin.
 
 Bundled Word/LibreOffice installers, automatic sync, connector server, update checks, streaming, translator updates and retraction checks are disabled in the disposable profile. Fixture provider responses are local; these settings are not an operating-system network sandbox. The launcher supports macOS and Linux; Linux requires a display such as a separately managed Xvfb session. Actual host support must be qualified on each target version; the Linux checks included Zotero 10.0.10 and 11.0. Python/Node unit tests remain separate from this opt-in desktop check.

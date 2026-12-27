@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Argus One",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "DOI-based duplicate merger. Matches strictly on DOI, keeps the newest record's field values, and preserves all collection memberships.",
   "author": "Raban Heller",
   "icons": {

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Candidate 0.1.3 preserves pending child, annotation and related-item edits
+  during merge checks. Missing or reparented children and changes to the
+  annotation list stop the group. Incomplete recovery requires a restart.
+- Resolve cached and uncached items by ID. Keep the host's child display order
+  intact. Show titles for all reviewed records and reasons for skipped groups.
+- Extend the desktop fixture to cover unsaved notes and incoming links,
+  replacement identity, and restoration of incoming links on Undo.
+
 - Candidate 0.1.2 checks PMID and PMCID consistency across each DOI group.
   Scan in batches using Zotero's cache to preserve pending edits and avoid
   repeated reads. The macOS desktop test exercises the Tools menu via popup events.

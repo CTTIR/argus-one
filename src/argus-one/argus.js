@@ -108,8 +108,8 @@ Zotero.ArgusOne = {
       fields: item.getUsedFields(true).sort().map(name => [name, item.getField(name)]),
       creators: item.getCreators(), tags: item.getTags(), collections: item.getCollections().sort((a, b) => a - b),
       relations: Object.entries(item.getRelations()).sort(([a], [b]) => a.localeCompare(b)),
-      attachments: item.getAttachments(true).sort((a, b) => a - b),
-      notes: item.getNotes(true).sort((a, b) => a - b),
+      attachments: [...item.getAttachments(true)].sort((a, b) => a - b),
+      notes: [...item.getNotes(true)].sort((a, b) => a - b),
     });
   },
 
@@ -205,7 +205,8 @@ Zotero.ArgusOne = {
         plans.push(this.freezePlan({ doi, ids: ordered.map(item => item.id),
           snapshots: ordered.map(item => this.snapshot(item)),
           survivorKey: ordered[0].key, title: ordered[0].getField("title"),
-          loserKeys: ordered.slice(1).map(item => item.key) }));
+          loserKeys: ordered.slice(1).map(item => item.key),
+          loserTitles: ordered.slice(1).map(item => item.getField("title")) }));
       } catch (error) {
         skipped.push({ keys: items.map(item => item.key), reason: error.message });
       }
@@ -215,7 +216,8 @@ Zotero.ArgusOne = {
 
   freezePlan(plan) {
     return Object.freeze({ ...plan, ids: Object.freeze([...plan.ids]),
-      snapshots: Object.freeze([...plan.snapshots]), loserKeys: Object.freeze([...plan.loserKeys]) });
+      snapshots: Object.freeze([...plan.snapshots]), loserKeys: Object.freeze([...plan.loserKeys]),
+      loserTitles: Object.freeze([...plan.loserTitles]) });
   },
 
   nativeMerge() {
@@ -231,31 +233,76 @@ Zotero.ArgusOne = {
     throw new Error("This Zotero version does not provide a supported native merge operation");
   },
 
+  async resolveItems(ids, label) {
+    // getAsync returns cache hits first and silently omits missing IDs.
+    const rows = await Zotero.Items.getAsync(ids);
+    const byID = new Map(rows.filter(Boolean).map(row => [row.id, row]));
+    if (rows.length !== ids.length || new Set(ids).size !== ids.length || ids.some(id => !byID.has(id))) {
+      throw new Error("A " + label + " item is missing or ambiguous; rescan");
+    }
+    return ids.map(id => byID.get(id));
+  },
+
+  async loadForMerge(items, label) {
+    const check = () => {
+      if (items.some(item => item.hasChanged())) {
+        throw new Error("A " + label + " item has unsaved edits; save them and rescan");
+      }
+    };
+    check();
+    // loadAllData() overwrites even loaded fields, including pending notes.
+    await Zotero.Items.loadDataTypes(items);
+    check();
+  },
+
   async recoveryScope(items) {
     // A DB rollback does not reset already-saved Zotero objects or its relation
     // index. Record the native merge's existing object scope before it writes.
     const records = new Map(items.map(item => [item.id, item]));
     const relationTargets = [...items];
-    for (const item of items) {
-      const children = await Zotero.Items.getAsync([...item.getAttachments(true), ...item.getNotes(true)]);
+    const parents = new Map();
+    const annotations = new Map();
+    const loadChildren = async (parent, ids) => {
+      if (!ids.length) return [];
+      const children = await this.resolveItems(ids, "child");
       for (const child of children) {
-        if (!child) throw new Error("A child item is missing; rescan");
-        await child.loadAllData();
+        if (child.libraryID !== parent.libraryID || records.has(child.id)) {
+          throw new Error("A child changed library or occurs more than once; rescan");
+        }
         records.set(child.id, child);
+        parents.set(child, parent);
+      }
+      await this.loadForMerge(children, "child or related");
+      return children;
+    };
+    for (const item of items) {
+      const children = await loadChildren(item, [...item.getAttachments(true), ...item.getNotes(true)]);
+      for (const child of children) {
         if (child.isFileAttachment()) {
-          for (const annotation of child.getAnnotations(true)) {
-            await annotation.loadAllData();
-            records.set(annotation.id, annotation);
-          }
+          const ids = [...child.getAnnotations(true, true)];
+          annotations.set(child, ids);
+          await loadChildren(child, ids);
         }
         if (child.isAttachment()) relationTargets.push(child);
       }
     }
+    const related = new Map();
     for (const target of relationTargets) {
       for (const { subject } of await Zotero.Relations.getByObject("item", Zotero.URI.getItemURI(target))) {
-        if (subject.libraryID !== target.libraryID) continue;
-        await subject.loadAllData();
-        records.set(subject.id, subject);
+        if (subject.libraryID === target.libraryID && !records.has(subject.id)) related.set(subject.id, subject);
+      }
+    }
+    if (related.size) await this.loadForMerge([...related.values()], "child or related");
+    for (const [id, subject] of related) records.set(id, subject);
+    for (const [child, parent] of parents) {
+      if (child.libraryID !== parent.libraryID || child.parentID !== parent.id) {
+        throw new Error("A child changed parent or library; rescan");
+      }
+    }
+    for (const [attachment, ids] of annotations) {
+      const current = attachment.getAnnotations(true, true);
+      if (ids.length !== current.length || ids.some((id, i) => id !== current[i])) {
+        throw new Error("Annotations changed during review; rescan");
       }
     }
     return [...records.values()].map(item => ({ item, relations: item.getRelations() }));
@@ -275,6 +322,8 @@ Zotero.ArgusOne = {
         for (const [predicate, targets] of Object.entries(item.getRelations())) {
           for (const target of targets) Zotero.Relations.register("item", item.id, predicate, target);
         }
+        // reload() can leave unsaved state, e.g. Zotero's staged deletion flag.
+        if (item.hasChanged()) throw new Error("Pending changes remain after reload");
       } catch (error) {
         this.log("Object recovery failed: " + error);
         this.needsRestart = true;
@@ -301,10 +350,9 @@ Zotero.ArgusOne = {
     // Keep the reviewed identity and ordering stable while item loads await.
     plan = this.freezePlan(plan);
     if (this.needsRestart) throw new Error("Restart Zotero to reload library state before another merge");
-    const items = await Zotero.Items.getAsync(plan.ids);
-    if (items.length !== plan.ids.length || items.some(item => !item)) throw new Error("A reviewed item is missing; rescan");
-    if (items.some(item => item.hasChanged())) throw new Error("An item has unsaved edits; save them and rescan");
-    for (const item of items) await item.loadAllData();
+    const items = await this.resolveItems(plan.ids, "reviewed");
+    await this.loadForMerge(items, "reviewed");
+    this.assertActive(lifecycle);
     const merge = this.nativeMerge();
     // The native operation starts its own transaction. Never nest it: the
     // installed Zotero API waits for an existing transaction instead of nesting.
@@ -367,12 +415,18 @@ Zotero.ArgusOne = {
       this.assertActive(lifecycle);
       const { plans, skipped } = this.planGroups(await this.findDuplicateGroups(Zotero.Libraries.userLibraryID));
       this.assertActive(lifecycle);
+      const review = skipped.length ? "\n\nNeeds review:\n" +
+        skipped.map(row => row.keys.join(", ") + ": " + row.reason).join("\n") : "";
       if (!plans.length) {
-        window.alert("Argus One: no eligible DOI duplicate groups." +
-          (skipped.length ? "\n\nNeeds review:\n" + skipped.map(row => row.keys.join(", ") + ": " + row.reason).join("\n") : ""));
+        window.alert("Argus One: no eligible DOI duplicate groups." + review);
         return;
       }
-      const preview = plans.map(plan => `${plan.doi}\nKeep ${plan.survivorKey}: ${plan.title}\nTrash ${plan.loserKeys.join(", ")}`).join("\n\n");
+      // A pasted multiline title must not be mistaken for another review row.
+      const title = value => String(value || "").replace(/[\s\u0000-\u001f\u202a-\u202e\u2066-\u2069]+/g, " ").trim() || "(untitled)";
+      const preview = plans.map(plan => [
+        plan.doi, "Keep " + plan.survivorKey + ": " + title(plan.title),
+        ...plan.loserKeys.map((key, i) => "Trash " + key + ": " + title(plan.loserTitles[i])),
+      ].join("\n")).join("\n\n") + review;
       const ok = Services.prompt.confirm(window, "Argus One — review DOI merge plan",
         preview + `\n\n${plans.length} groups eligible; ${skipped.length} groups skipped for review.\n\n` +
         "Newest record values win; empty fields are filled. Zotero performs each group as its own native merge, " +

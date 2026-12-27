@@ -59,13 +59,32 @@ async function runFixture(Zotero, IOUtils, root, checks) {
     const blocked = A.planGroups([pair]);
     ok(!blocked.plans.length && blocked.skipped[0]?.reason.includes("PMID")
       && pair.every(row => !row.deleted), "conflicting PubMed IDs prevent a native merge");
+    const related = await item("Synthetic incoming relation");
+    related.addRelatedItem(old);
+    await related.saveTx();
     const plans = A.planGroups(matches);
     ok(plans.plans.length===1 && plans.skipped.length===0, 'native items create one review plan');
     ok(!old.deleted && note.parentID===old.id, 'preview does not mutate');
+    const expectPending = async (row, field, label) => {
+      let error;
+      try { await A.mergeGroup(plans.plans[0]); } catch (e) { error = e; }
+      ok(error?.message.includes("unsaved edits") && row.hasChanged() && field().includes("Pending")
+        && !old.deleted && note.parentID === old.id && !recent.getField("volume"), label);
+      await row.saveTx();
+    };
+    note.setNote("<p>Pending child edit</p>");
+    await expectPending(note, () => note.getNote(), "merge preflight preserves unsaved child note text");
+    related.setField("title", "Pending related edit");
+    await expectPending(related, () => related.getField("title"), "merge preflight preserves unsaved incoming relation edits");
     const result=await A.mergeGroup(plans.plans[0]);
     ok(result.survivorID===recent.id && result.trashed===1, 'newest native survivor chosen');
     ok(old.deleted && recent.getField('volume')==='7' && recent.getField('title')==='Synthetic reviewed reference', 'native merge trashes older and fills only missing fields');
-    ok(note.parentID===recent.id, 'native merge reparents child note');
+    ok(note.parentID === recent.id && note.getNote().includes("Pending child edit"),
+      "native merge reparents the saved child note with its edited content");
+    ok(related.relatedItems.includes(recent.key) && !related.relatedItems.includes(old.key)
+      && related.getField("title") === "Pending related edit", "native merge redirects incoming links and retains saved edits");
+    ok(recent.getRelationsByPredicate(Zotero.Relations.replacedItemPredicate).includes(Zotero.URI.getItemURI(old)),
+      "native merge records the replaced citation identity");
     ok(recent.getTags().some(x=>x.tag==='old-tag') && recent.getTags().some(x=>x.tag==='new-tag'), 'native merge unions tags');
     ok(!conflict.deleted && conflict.getField("extra") === "DOI: 10.1234/other", "conflicting record untouched");
     if (parseInt(Zotero.version, 10) === 9 && !Zotero.UndoHistory) {
@@ -77,6 +96,7 @@ async function runFixture(Zotero, IOUtils, root, checks) {
     }
     ok(Zotero.UndoHistory.canUndo(), 'native merge registers undo');
     ok(await Zotero.UndoHistory.undo(), 'native undo executes');
+    ok(related.relatedItems.includes(old.key) && !related.relatedItems.includes(recent.key), "undo restores incoming links");
     ok(!old.deleted && note.parentID===old.id && !recent.getField('volume'), 'undo restores deletion child and filled field');
 }
 function isReady(Zotero) { return Boolean(Zotero.ArgusOne); }

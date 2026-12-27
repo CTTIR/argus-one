@@ -228,7 +228,7 @@ test('native failure restores child objects and the incoming relation index afte
   const restore = function () { this.parentID = this.originalParent; this.reloaded++; this.dirty = false; };
   annotation = f.item(23, {parentID: 20, originalParent: 20, reload: restore});
   attachment = f.item(20, {parentID: 1, originalParent: 1, reload: restore,
-    isAttachment: () => true, isFileAttachment: () => true, getAnnotations: () => [annotation]});
+    isAttachment: () => true, isFileAttachment: () => true, getAnnotations: (_, asIDs) => asIDs ? [annotation.id] : [annotation]});
   note = f.item(22, {parentID: 1, originalParent: 1, reload: restore});
   related = f.item(30, {relations: {'dc:relation': ['item:1']},
     async reload() { this.relations = {'dc:relation': ['item:1']}; this.reloaded++; }});
@@ -244,7 +244,7 @@ test('native failure restores child objects and the incoming relation index afte
 test('pending child edits are preserved and failed recovery blocks another merge', async () => {
   const f = fixture({failGroup: 1});
   const older = f.item(1, {notes: [20]}), newer = f.item(2);
-  const note = f.item(20, {dirty: true});
+  const note = f.item(20, {parentID: 1, dirty: true});
   const plan = f.argus.planGroups([[older, newer]]).plans[0];
   await assert.rejects(f.argus.mergeGroup(plan), /child or related item has unsaved/);
   assert.equal(f.calls.length, 0);
@@ -261,9 +261,9 @@ test('shutdown during loading cancels writes, including after the same object is
     const f = fixture();
     const older = f.item(1), newer = f.item(2);
     const plan = f.argus.planGroups([[older, newer]]).plans[0];
-    older.loadAllData = async () => {
+    f.Zotero.Items.loadDataTypes = async () => {
       f.argus.shutdown();
-      if (restart) f.argus.init({id: 'test', version: '0.1.2', rootURI: ''});
+      if (restart) f.argus.init({id: 'test', version: '0.1.3', rootURI: ''});
     };
     await assert.rejects(f.argus.mergeGroup(plan), /disabled/);
     assert.equal(f.calls.length, 0);
@@ -427,5 +427,75 @@ test('pending edits invalidate the plan before any merge reload', async () => {
   a.dirty = true;
   b.loadAllData = async () => assert.fail('unexpected reload');
   await assert.rejects(f.argus.mergeGroup(plan), /unsaved/);
+  assert.equal(f.calls.length, 0);
+});
+
+test('preview never sorts host-owned attachment or note arrays in place', () => {
+  const f = fixture(), ids = [8, 3], notes = [7, 4];
+  f.argus.planGroups([[f.item(1, {getAttachments: () => ids, getNotes: () => notes}), f.item(2)]]);
+  assert.deepEqual(ids, [8, 3]);
+  assert.deepEqual(notes, [7, 4]);
+});
+
+test('mixed cache hits cannot change the reviewed survivor', async () => {
+  const f = fixture(), older = f.item(1), newer = f.item(2);
+  const plan = f.argus.planGroups([[older, newer]]).plans[0];
+  f.Zotero.Items.getAsync = async () => [older, newer];
+  await f.argus.mergeGroup(plan);
+  assert.equal(f.calls[0].survivor, newer);
+});
+
+test('dirty child, annotation or incoming relation is refused before any reload', async () => {
+  for (const id of [3, 4, 5]) {
+    const f = fixture(), older = f.item(1, {attachments: [3]}), newer = f.item(2);
+    const rows = [
+      f.item(3, {parentID: 1, isAttachment: () => true, isFileAttachment: () => true, getAnnotations: () => [4]}),
+      f.item(4, {parentID: 3}),
+      f.item(5, {relations: {'dc:relation': ['item:3']}}),
+    ];
+    const pending = rows.find(row => row.id === id);
+    pending.dirty = true;
+    pending.loadAllData = async () => { pending.dirty = false; };
+    f.Zotero.Items.loadDataTypes = async items => assert.ok(!items.includes(pending));
+    await assert.rejects(f.argus.mergeGroup(f.argus.planGroups([[older, newer]]).plans[0]), /unsaved/);
+    assert.equal(pending.dirty, true);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test('missing, foreign, reparented and newly added children stop a merge', async () => {
+  for (const change of ['missing', 'foreign', 'moved', 'annotation']) {
+    const f = fixture(), older = f.item(1, {attachments: [3]}), newer = f.item(2);
+    const annotationIDs = [4];
+    f.item(3, {parentID: 1, isAttachment: () => true, isFileAttachment: () => true, getAnnotations: () => annotationIDs});
+    f.item(4, {parentID: change === 'moved' ? 99 : 3, libraryID: change === 'foreign' ? 2 : 1});
+    if (change === 'missing') {
+      const get = f.Zotero.Items.getAsync;
+      f.Zotero.Items.getAsync = async ids => (await get(ids)).filter(row => row.id !== 3);
+    }
+    if (change === 'annotation') f.Zotero.Relations.getByObject = async () => { annotationIDs.push(7); return []; };
+    await assert.rejects(f.argus.mergeGroup(f.argus.planGroups([[older, newer]]).plans[0]), /missing|changed/);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test('a successful reload with staged changes still requires restarting', async () => {
+  const f = fixture({failGroup: 1});
+  const older = f.item(1, {async reload() { this.dirty = true; }}), newer = f.item(2);
+  const plan = f.argus.planGroups([[older, newer]]).plans[0];
+  await assert.rejects(f.argus.mergeGroup(plan), /Restart Zotero/);
+  await assert.rejects(f.argus.mergeGroup(plan), /Restart Zotero/);
+  assert.equal(f.calls.length, 1);
+});
+
+test('mixed review shows older titles on distinct rows and discloses skipped conflicts', async () => {
+  const f = fixture({confirm: false});
+  f.item(1, {fields: {DOI: '10.1234/example', title: 'Prior work\nKeep spoofed row'}});
+  f.item(2);
+  f.item(3, {fields: {DOI: '10.1234/other', PMID: '123'}});
+  f.item(4, {fields: {DOI: '10.1234/other', PMID: '456'}});
+  await f.argus.runInteractive(f.window);
+  assert.match(f.calls.preview, /Trash ITEM0001: Prior work Keep spoofed row/);
+  assert.match(f.calls.preview, /Needs review:\nITEM0003, ITEM0004: PMID/);
   assert.equal(f.calls.length, 0);
 });

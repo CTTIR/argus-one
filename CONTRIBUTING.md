@@ -39,3 +39,21 @@ Maintainer checklist:
 ## License
 
 By contributing you agree that your contributions will be licensed under the [MIT License](LICENSE).
+
+## Native desktop checks
+
+On macOS or Linux, run the packaged plugin in a new disposable profile.
+On macOS, close Zotero before testing and keep it closed during the run.
+Zotero shares a temporary directory across profiles. The runner checks for a
+running instance and locks out concurrent native tests across these plugins.
+Use a fresh output directory for each run. Omit `--locale` for the default
+language or choose `en-US` or `de-DE` to verify the selected host language.
+
+```sh
+python3 tools/test_zotero.py --zotero /path/to/zotero --xpi /path/to/plugin.xpi --output /tmp/new-evidence --locale de-DE
+```
+
+The runner verifies the plugin version, waits for Zotero to exit normally,
+then checks the disposable SQLite database for structural errors and broken
+foreign keys. A passing fixture alone cannot override a failed shutdown.
+Inspect `receipt.json`, `result.json` and `host.log` in the output directory.

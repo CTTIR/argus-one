@@ -21,7 +21,7 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(self.build(first, '--check').returncode, 0)
             for path in first.iterdir():
                 self.assertEqual(path.read_bytes(), (second / path.name).read_bytes())
-            xpi = first / 'argus-one-0.1.2.xpi'
+            xpi = first / 'argus-one-0.1.3.xpi'
             with zipfile.ZipFile(xpi) as bundle:
                 self.assertEqual(len(bundle.namelist()), 8)
                 for name in bundle.namelist():
@@ -43,7 +43,7 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = pathlib.Path(tmp)
             self.assertEqual(self.build(output).returncode, 0)
-            path = output / 'argus-one-0.1.2.xpi'
+            path = output / 'argus-one-0.1.3.xpi'
             path.write_bytes(b'preserve different prior artifact')
             result = self.build(output)
             self.assertNotEqual(result.returncode, 0)
@@ -60,7 +60,7 @@ class BuildTests(unittest.TestCase):
             output = pathlib.Path(tmp)
             target = output / 'original'
             target.write_bytes(b'preserve original')
-            (output / 'argus-one-0.1.2.xpi').symlink_to(target)
+            (output / 'argus-one-0.1.3.xpi').symlink_to(target)
             self.assertNotEqual(self.build(output).returncode, 0)
             self.assertEqual(target.read_bytes(), b'preserve original')
 

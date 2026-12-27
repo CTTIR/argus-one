@@ -9,9 +9,9 @@ date: last-modified
 
 ## Current local candidate
 
-Version **0.1.2** uses Zotero's native merge operation after choosing the newest
+Version **0.1.3** uses Zotero's native merge operation after choosing the newest
 record's values and filling valid empty fields. It targets Zotero 9 through 11.
-On Linux, merge and native Undo passed on Zotero 10 and 11. Zotero 9.0.6
+Earlier Linux checks verified merge and native Undo on Zotero 10 and 11. Zotero 9.0.6
 supports merging but lacks native Undo. You must confirm a full backup on
 hosts without Undo. Restoring from Trash cannot reverse all merge changes.
 
@@ -23,15 +23,15 @@ python3 tools/build.py
 python3 tools/build.py --check
 ```
 
-Install `dist/argus-one-0.1.2.xpi` in a disposable Zotero profile first. The root
-0.1.0 archives are preserved historical files, not the current build. No 0.1.2
+Install `dist/argus-one-0.1.3.xpi` in a disposable Zotero profile first. The root
+0.1.0 archives are preserved historical files, not the current build. No 0.1.3
 release or automatic update feed has been published.
 
 ## Review and merge
 
 Open **Tools → Argus One: merge DOI duplicates…**. For each DOI, the preview
-lists the key and title of the most recent record to be retained and the keys
-of the older records. Eligible items must belong to the personal library, be
+lists the keys and titles of the retained and older records. It also shows
+reasons for skipped groups. Eligible items must belong to the personal library, be
 of the same type and be outside the trash. Incompatible groups, unsaved edits
 and changes to the preview preclude merging. No match is inferred if the DOI
 is invalid or the identifiers in Extra conflict. Conflicting or malformed PMID
@@ -45,8 +45,9 @@ web-title matching even if the files differ at the byte level. The earliest
 selected before this timestamp rule is applied.
 
 Each group is processed in a separate transaction. If a subsequent group
-fails, the groups already merged remain so and are listed in the result
-dialog. Retain a complete backup of the data directory and inspect the results
+fails, the result dialog reports how many groups were already merged.
+Pending child, annotation and related-item edits stop the run. Save the edits
+and rescan. If recovery is incomplete, restart Zotero before continuing. Retain a complete backup of the data directory and inspect the results
 before emptying the trash. Repeat the Workbench extraction and audit whenever
 record or attachment identities change. The native merge is not nested within
 another database transaction.
