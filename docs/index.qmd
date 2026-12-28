@@ -2,30 +2,29 @@
 title: "Argus One"
 subtitle: "A DOI-based duplicate merger for Zotero"
 author: "Raban Heller"
-date: last-modified
 ---
 
 ![](images/icon.svg){height=139px fig-alt="argus-one hex logo"}
 
-## Current local candidate
+## Version 1.0.0 in preparation
 
-Version **0.1.3** uses Zotero's native merge operation after choosing the newest
+Argus One uses Zotero's native merge operation after choosing the newest
 record's values and filling valid empty fields. It targets Zotero 9 through 11.
 Earlier Linux checks verified merge and native Undo on Zotero 10 and 11. Zotero 9.0.6
 supports merging but lacks native Undo. You must confirm a full backup on
 hosts without Undo. Restoring from Trash cannot reverse all merge changes.
 
-Build from the repository root:
+Run these checks and build from the repository root.
 
 ```bash
 node --test tests/*.test.cjs
+python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 tools/build.py
 python3 tools/build.py --check
 ```
 
-Install `dist/argus-one-0.1.3.xpi` in a disposable Zotero profile first. The root
-0.1.0 archives are preserved historical files, not the current build. No 0.1.3
-release or automatic update feed has been published.
+Install `dist/argus-one-1.0.0.xpi` in a disposable Zotero profile first.
+Installation is manual. The update manifest lists no releases.
 
 ## Review and merge
 
@@ -47,7 +46,8 @@ selected before this timestamp rule is applied.
 Each group is processed in a separate transaction. If a subsequent group
 fails, the result dialog reports how many groups were already merged.
 Pending child, annotation and related-item edits stop the run. Save the edits
-and rescan. If recovery is incomplete, restart Zotero before continuing. Retain a complete backup of the data directory and inspect the results
+and rescan. If recovery is incomplete, restart Zotero before continuing.
+Retain a complete backup of the data directory and inspect the results
 before emptying the trash. Repeat the Workbench extraction and audit whenever
 record or attachment identities change. The native merge is not nested within
 another database transaction.
@@ -58,34 +58,9 @@ without whitespace. Punctuation in the suffix is preserved. No fuzzy matching,
 changes to group libraries or permanent deletion are performed. A shared DOI
 identifies a group but does not exclude misassignment of metadata.
 
-The citation below describes version 0.1.0. The local candidate
-has not been given a new release DOI.
+## Citation
 
-## Citing Argus One
-
-If you use Argus One in published work, please cite it. The canonical
-metadata lives in
-[`CITATION.cff`](https://github.com/CTTIR/argus-one/blob/main/CITATION.cff).
-
-**BibTeX**
-
-```bibtex
-@software{heller_argus_one_2026,
-  author  = {Heller, Raban},
-  title   = {Argus One: DOI-based duplicate merger for Zotero},
-  year    = {2026},
-  version = {0.1.0},
-  license = {MIT},
-  url     = {https://github.com/CTTIR/argus-one},
-  note    = {Historical version 0.1.0}
-}
-```
-
-**APA**
-
-> Heller, R. (2026). *Argus One: DOI-based duplicate merger for Zotero*
-> (Version 0.1.0) [Computer software].
-> https://github.com/CTTIR/argus-one
+> Raban Heller. *Argus One: DOI-based duplicate merger for Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/argus-one>
 
 ## Links
 

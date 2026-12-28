@@ -1,11 +1,14 @@
+import json
 import pathlib
 import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+VERSION = json.loads((ROOT / 'src/argus-one/manifest.json').read_text())['version']
+BASENAME = f'argus-one-{VERSION}'
 
 
 class BuildTests(unittest.TestCase):
@@ -21,12 +24,18 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(self.build(first, '--check').returncode, 0)
             for path in first.iterdir():
                 self.assertEqual(path.read_bytes(), (second / path.name).read_bytes())
-            xpi = first / 'argus-one-0.1.3.xpi'
-            with zipfile.ZipFile(xpi) as bundle:
-                self.assertEqual(len(bundle.namelist()), 8)
-                for name in bundle.namelist():
-                    source = ROOT / name if name == 'LICENSE' else ROOT / 'src/argus-one' / name
-                    self.assertEqual(bundle.read(name), source.read_bytes())
+            self.assertEqual({p.name for p in first.iterdir()}, {
+                f'{BASENAME}.xpi', f'{BASENAME}-source.zip', f'{BASENAME}-sha256.json',
+            })
+            for filename, prefix in [(f'{BASENAME}.xpi', ''), (f'{BASENAME}-source.zip', 'argus-one/')]:
+                with self.subTest(filename=filename), zipfile.ZipFile(first / filename) as bundle:
+                    self.assertEqual(len(bundle.namelist()), 8)
+                    self.assertEqual(json.loads(bundle.read(prefix + 'manifest.json'))['version'], VERSION)
+                    for name in bundle.namelist():
+                        self.assertTrue(name.startswith(prefix))
+                        relative = name[len(prefix):]
+                        source = ROOT / relative if relative == 'LICENSE' else ROOT / 'src/argus-one' / relative
+                        self.assertEqual(bundle.read(name), source.read_bytes())
 
     def test_check_refuses_missing_or_altered_receipts(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -43,24 +52,24 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = pathlib.Path(tmp)
             self.assertEqual(self.build(output).returncode, 0)
-            path = output / 'argus-one-0.1.3.xpi'
+            path = output / f'{BASENAME}.xpi'
             path.write_bytes(b'preserve different prior artifact')
             result = self.build(output)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(path.read_bytes(), b'preserve different prior artifact')
 
-    def test_source_and_historical_archive_directories_are_rejected(self):
+    def test_source_and_repository_root_are_rejected(self):
         for output in (ROOT, ROOT / 'src/argus-one', ROOT / 'src/argus-one/dist'):
             result = self.build(output)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn('historical root archive', result.stderr)
+            self.assertIn('repository root', result.stderr)
 
     def test_symlink_artifact_is_not_followed(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = pathlib.Path(tmp)
             target = output / 'original'
             target.write_bytes(b'preserve original')
-            (output / 'argus-one-0.1.3.xpi').symlink_to(target)
+            (output / f'{BASENAME}.xpi').symlink_to(target)
             self.assertNotEqual(self.build(output).returncode, 0)
             self.assertEqual(target.read_bytes(), b'preserve original')
 

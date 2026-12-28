@@ -25,10 +25,10 @@ docs/.quarto/
 docs/site_libs/
 *_files/
 
-# Build artifacts (uncomment to exclude built XPIs from version control)
-# *.xpi
-# argus-one-source.zip
-/dist/
+# Keep local plugin builds out of the source tree
+/argus-one-*.xpi
+/argus-one-*source.zip
+/argus-one-*-sha256.json
 
 *.tmp
 *.log

@@ -5,7 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## Unreleased
+
+### 1.0.0 in preparation
+
+- Align the plugin version, archive names and software citation for 1.0.0.
+  Keep the automatic update list empty during preparation.
+- Remove obsolete root archives from the source tree. Previous revisions
+  retain those files. Check each file in both new archives against source.
+
+### Earlier development builds
 
 - Candidate 0.1.3 preserves pending child, annotation and related-item edits
   during merge checks. Missing or reparented children and changes to the
@@ -43,14 +52,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Declare compatibility through 10.0.*; retain 9.0 minimum without claiming
   every declared version has been exercised. Remove the nonexistent update feed.
 - Add regression tests, reproducible non-overwriting builds and check CI.
-- Preserve historical 0.1.0 archives and published citation metadata unchanged.
+- Preserve the historical 0.1.0 archives and citation metadata in the earlier revision.
 
 
-## [0.1.0] - 2026-05-28
+## Development build 0.1.0 · 2026-05-28
 
 ### Added
 
-- Initial release.
+- Initial implementation.
 - Tools menu entry: **Argus One: merge DOI duplicates…**
 - DOI-only duplicate detection with normalization
   (case-insensitive, strips `https://doi.org/`, `https://dx.doi.org/`, `doi:`;
@@ -61,6 +70,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Re-parents attachments and child notes from older copies to the survivor.
 - Single-transaction execution: any error rolls the entire merge back.
 - Compatibility with Zotero 9 and later.
-
-[Unreleased]: https://github.com/CTTIR/argus-one/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/CTTIR/argus-one/releases/tag/v0.1.0

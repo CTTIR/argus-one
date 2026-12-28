@@ -1,4 +1,4 @@
-"""Build reproducible 0.1.1+ artifacts without overwriting historical releases."""
+"""Build reproducible plugin archives without overwriting existing artifacts."""
 import argparse
 import hashlib
 import io
@@ -52,7 +52,7 @@ def main():
     args = parser.parse_args()
     destination = args.output.resolve()
     if destination == ROOT or destination == SOURCE or SOURCE in destination.parents:
-        raise ValueError('Build outside the plugin source and historical root archive directory')
+        raise ValueError('Build outside the plugin source and repository root')
     manifest = json.loads((SOURCE / 'manifest.json').read_text())
     version = manifest['version']
     if not version or any(ch not in '0123456789.' for ch in version):

@@ -2,8 +2,6 @@
 
 # Argus One
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21889976.svg)](https://doi.org/10.5281/zenodo.21889976)
-
 A Zotero plugin that identifies duplicates by exact normalized DOI and selects
 newest record values before handing the merge to Zotero's native operation.
 Only personal-library items of the same type are eligible. If PMID or PMCID
@@ -12,35 +10,32 @@ stays available for manual review. Missing identifiers are allowed.
 
 ## Compatibility and status
 
-The **0.1.3** candidate supports Zotero 9 through 11. Earlier desktop checks on Linux
-covered DOI discovery, the Tools menu, merging, and child notes. Native Undo
-was verified on Zotero 10 and 11. **Zotero 9.0.6 lacks merge Undo.** On hosts
+Version **1.0.0** is in preparation for Zotero 9 through 11.
+The [update manifest](updates.json) lists no releases. Installation is manual.
+
+Earlier Linux tests covered DOI discovery, the Tools menu, merging, and child
+notes. Native Undo was verified on Zotero 10 and 11. **Zotero 9.0.6 lacks merge Undo.** On hosts
 without Undo, a second prompt asks you to confirm a full backup before merging.
 Restoring records from Trash alone cannot reverse a merge.
 
-The root `argus-one-0.1.0.xpi` and `argus-one-source.zip` are preserved historical
-artifacts. Their manifests differ from the former source and do not support
-Zotero 10. Do not use them for this candidate. There is no published 0.1.3 release
-or functioning automatic update feed; updates are manual until publication.
+## Build and install locally
 
-## Build and install the candidate
-
-Requires Python 3 and Node.js 18+ for tests; no npm dependencies are needed.
+The tests use Python 3 and Node.js 18+ without any npm dependencies.
 
 ```bash
 node --test tests/*.test.cjs
+python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 tools/build.py
 python3 tools/build.py --check
 ```
 
-The builder creates `dist/argus-one-0.1.3.xpi`, a corresponding source ZIP and
-SHA-256 receipt. Sorted inputs and fixed archive metadata make repeated builds
-identical. Existing different output files are never overwritten; select a new
-`--output PATH` directory for a revised build.
-Both archives include the MIT licence. Builds reject the plugin source and
-historical root archive directories as destinations.
+The builder writes `argus-one-1.0.0.xpi`, `argus-one-1.0.0-source.zip` and
+`argus-one-1.0.0-sha256.json` to `dist/`. Both archives include the MIT licence.
+Sorted inputs and fixed archive metadata make repeated builds reproducible.
+Use a fresh `--output PATH` for revised builds. The builder protects the plugin
+source, repository root and existing files with different contents.
 
-Keep a full Zotero data-directory backup. First install the candidate in a
+Keep a full Zotero data-directory backup. First install the XPI in a
 **disposable Zotero profile** using **Tools → Plugins → Install Plugin From File**.
 Review the results there before installing it in the working profile. Source and
 build presence do not mean the plugin is installed or enabled.
@@ -60,7 +55,7 @@ siblings first. Zotero's native merge then handles collections, tags, incoming
 relations, replacement/citation identity, notes, attachments, and native Undo where available.
 It may consolidate attachments using native PDF text or web-title matching,
 even when files are not byte-identical, and retains the **earliest dateAdded**
-for the merged record. Those native semantics are intentional in 0.1.3.
+for the merged record.
 
 Each group has its **own native transaction**. If a later group fails, earlier
 successful groups remain merged and the result dialog states how many completed.
@@ -92,49 +87,16 @@ background merges are performed.
 - [Audit, acceptance checks, and remaining limits](docs/AUDIT-2026-10-30.md)
 - [Maintenance integration and verification](docs/integration-2026-11-03.md)
 - [Contributing and builds](CONTRIBUTING.md)
-- Existing published documentation: <https://cttir.github.io/argus-one/>
-
-The citation below identifies the historical 0.1.0 software. The 0.1.3 candidate
-has not been published or assigned a new release DOI.
-
-## How to cite this plugin
-
-If Argus One supports your research, please cite it.
-
-**BibTeX**
-
-```bibtex
-@software{heller_argus_one_2026,
-  author  = {Heller, Raban},
-  title   = {{Argus One: DOI-based duplicate merger for Zotero}},
-  year    = {2026},
-  version = {0.1.0},
-  url     = {https://github.com/CTTIR/argus-one},
-  license = {MIT}
-}
-```
-
-**APA**
-
-> Heller, R. (2026). *Argus One: DOI-based duplicate merger for Zotero* (Version 0.1.0) [Computer software]. https://github.com/CTTIR/argus-one
-
-> Historical citation identifier: https://doi.org/10.5281/zenodo.21889976. The local 0.1.3 candidate has not been published.
-
-## Links
-
-- **Documentation:** <https://cttir.github.io/argus-one/>
-- **Issues:** <https://github.com/CTTIR/argus-one/issues>
-- **License:** [MIT](LICENSE)
-- **Changelog:** [CHANGELOG.md](CHANGELOG.md)
-- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- [Project documentation](https://cttir.github.io/argus-one/)
+- [Issues](https://github.com/CTTIR/argus-one/issues)
+- [MIT licence](LICENSE)
+- [Changelog](CHANGELOG.md)
 
 ## Citation
 
-If you use this software, please cite it as:
+> Raban Heller. *Argus One: DOI-based duplicate merger for Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/argus-one>
 
-> Heller, R. (2026). *Argus One: DOI-based duplicate merger for Zotero* (Version 0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.21889976
-
-DOI: [10.5281/zenodo.21889976](https://doi.org/10.5281/zenodo.21889976)
+Machine-readable citation metadata is available in [`CITATION.cff`](CITATION.cff).
 
 ## Use of LLM tools
 
@@ -161,16 +123,13 @@ The supplied CTTIR Coder Edition v5 artwork and its editable R source are in
 [`tools/branding`](tools/branding/README.md). Use that renderer to reproduce
 the primary badge, alternate editions, and platform icons.
 
-The plugin declares the update manifest required by Zotero 10. The committed [`updates.json`](updates.json) currently advertises no releases; installing a build remains an explicit manual action.
+## Optional native Zotero qualification
 
-
-### Optional native Zotero qualification
-
-After building an XPI, run the explicit desktop check against an installed host:
+After building the XPI, run this optional check against an installed host.
 
 ```sh
 python3 tools/test_zotero.py --zotero /Applications/Zotero.app/Contents/MacOS/zotero \
-  --xpi /absolute/path/to/the-built-plugin.xpi --output /tmp/new-plugin-evidence
+  --xpi dist/argus-one-1.0.0.xpi --output /tmp/new-plugin-evidence
 ```
 
 On macOS, close Zotero first and run one native check at a time. All profiles share a temporary directory. The output directory must be new. The runner checks packaged bytes against this checkout, creates a fresh profile and synthetic data directory, verifies those actual paths inside Zotero, exercises real database operations and addon lifecycle, then verifies clean shutdown and SQLite integrity. Forced cleanup is limited to the child process group it started. Existing/default profiles are refused. Logs, exact host version, source/artifact hashes and fixture results remain in the output directory. No release is created and normal tests never launch or install the plugin.

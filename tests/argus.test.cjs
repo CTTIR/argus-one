@@ -263,7 +263,7 @@ test('shutdown during loading cancels writes, including after the same object is
     const plan = f.argus.planGroups([[older, newer]]).plans[0];
     f.Zotero.Items.loadDataTypes = async () => {
       f.argus.shutdown();
-      if (restart) f.argus.init({id: 'test', version: '0.1.3', rootURI: ''});
+      if (restart) f.argus.init({id: 'test', version: '1.0.0', rootURI: ''});
     };
     await assert.rejects(f.argus.mergeGroup(plan), /disabled/);
     assert.equal(f.calls.length, 0);

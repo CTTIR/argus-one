@@ -12,29 +12,34 @@ Thanks for taking the time to contribute. Argus One is a small, focused Zotero p
 
 1. Clone the repo.
 2. The plugin source lives in `src/argus-one/`.
-3. Run `node --test tests/*.test.cjs` (Node.js 18+).
+3. Run `node --test tests/*.test.cjs` (Node.js 18+) and
+   `python3 -m unittest discover -s tests -p 'test_*.py' -v`.
 4. Run `python3 tools/build.py`, then `python3 tools/build.py --check`.
-5. Use the resulting `dist/argus-one-<version>.xpi` only in a disposable Zotero
-   profile until live validation succeeds. Preserve historical root archives.
-6. Enable Zotero debug output when testing. Native merges are per-group
-   transactions; do not add an outer transaction around the merge API.
+5. Test `dist/argus-one-1.0.0.xpi` in a disposable Zotero profile. Use
+   a fresh `--output PATH` for a revised build and check that same directory.
+6. Enable Zotero debug output when testing. Each native merge opens its own
+   transaction. Avoid wrapping the merge API in an outer transaction.
 
 ## Pull requests
 
 - Branch from `main`.
 - Keep changes focused. One logical change per PR.
 - Update `CHANGELOG.md` under `## [Unreleased]`.
-- Bump `version` in `src/argus-one/manifest.json` and `CITATION.cff` only when cutting a release — usually a maintainer task.
-- Match the existing code style (plain, no build step, no transpilation).
+- Coordinate version changes with the maintainer.
+- Match the existing plain JavaScript style.
 
-## Releases
+## Preparing version 1.0.0
 
-Maintainer checklist:
-
-1. Update version in `src/argus-one/manifest.json`, `CITATION.cff`, and `CHANGELOG.md`.
-2. Tag the release: `git tag v<version> && git push --tags`.
-3. Build the `.xpi` and attach it to a GitHub Release.
-4. If a DOI is desired, ensure the Zenodo–GitHub integration is enabled before publishing the release; copy the minted DOI into `CITATION.cff` and the README BibTeX entry.
+1. Check that the plugin manifest, `CITATION.cff`, `.zenodo.json`, changelog
+   and current documentation agree on the version and software identity.
+2. Run the tests and verify the XPI, source ZIP and SHA-256 receipt. Keep
+   generated archives out of the source tree. Historical builds remain in Git
+   history.
+3. Qualify the exact XPI using the disposable desktop checks below. Record the
+   tested host versions and review any limitations.
+4. Keep the update list in `updates.json` empty during preparation. Tagging, publishing a GitHub
+   release and depositing the software on Zenodo are separate release steps.
+   Record a release date and version DOI only once verified.
 
 ## License
 

@@ -43,16 +43,16 @@ Source archive SHA-256:
 
 ## Plugin archives
 
-The render command updates the unpacked plugin icons. The tracked unsigned
-plugin and source archives are packaging outputs, not individual render targets.
-Refresh them from the repository root after regenerating icons:
+The render command updates the unpacked plugin icons. After regenerating
+icons, build and verify both archives from the repository root.
 
 ```sh
-(cd src/argus-one && zip -r ../../argus-one-0.1.0.xpi README.md argus.js bootstrap.js icon.png icon@2x.png locale manifest.json)
-(cd src && zip -r ../argus-one-source.zip argus-one)
+python3 tools/build.py --output dist/branding-review
+python3 tools/build.py --output dist/branding-review --check
 ```
 
-Existing published release downloads are not replaced by this source update.
+Choose a fresh output directory for each revised build. The builder reads
+the version from the plugin manifest. Leave build artifacts outside Git.
 
 ## Approved v5 masters
 

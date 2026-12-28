@@ -1,23 +1,28 @@
 cff-version: 1.2.0
-message: If you use this software, please cite it as below.
-title: 'Argus One: DOI-based duplicate merger for Zotero'
-abstract: Argus One is a Zotero plugin that merges duplicate items by DOI only. It keeps the newest record's
-  field values, unions tags, related items, and collection memberships across duplicates, re-parents attachments
-  and notes, and trashes older copies inside a single transaction.
+message: If you use this plugin, please cite the software and include the version number.
 type: software
+title: 'Argus One: DOI-based duplicate merger for Zotero'
+version: 1.0.0
 authors:
 - family-names: Heller
   given-names: Raban
-  affiliation: "Ulm University"
-version: 0.1.0
-date-released: '2026-08-11'
+  affiliation: Ulm University
+  orcid: https://orcid.org/0000-0001-8006-9742
+abstract: Argus One helps researchers review and merge duplicate references in a personal Zotero
+  library. It groups records by normalized DOI, flags conflicting PubMed identifiers and shows
+  which records would be kept or moved to the trash. It preserves populated fields from the
+  newest record and fills gaps from the other records. The plugin uses Zotero’s native merge
+  operation to combine tags, collections and related items and to handle notes, attachments
+  and citation links. Each group is a separate transaction. Earlier merges remain in place if
+  a later group fails. The plugin supports Zotero 9 through 11. Native merge undo was tested
+  with Zotero 10 and 11.
 license: MIT
 repository-code: https://github.com/CTTIR/argus-one
-url: https://github.com/CTTIR/argus-one
+url: https://cttir.github.io/argus-one/
 keywords:
-- zotero
-- zotero-plugin
-- doi
+- Zotero
+- reference management
+- bibliographic records
 - deduplication
-- reference-management
-doi: 10.5281/zenodo.21889976
+- digital object identifiers
+- DOI
