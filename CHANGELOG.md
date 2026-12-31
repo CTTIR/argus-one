@@ -7,10 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
-### 1.0.0 in preparation
+## 1.0.0 · 2026-12-31
+
+Published on [Zenodo](https://doi.org/10.5281/zenodo.21889976) with the installable XPI, source archive and SHA-256 checksums.
 
 - Align the plugin version, archive names and software citation for 1.0.0.
-  Keep the automatic update list empty during preparation.
+  Installation remains manual.
 - Remove obsolete root archives from the source tree. Previous revisions
   retain those files. Check each file in both new archives against source.
 

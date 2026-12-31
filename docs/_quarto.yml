@@ -16,8 +16,8 @@ website:
     left:
       - text: "Home"
         href: index.qmd
-      - text: "Releases"
-        href: "https://github.com/CTTIR/argus-one/releases"
+      - text: "Zenodo"
+        href: "https://zenodo.org/records/21889976"
       - text: "Issues"
         href: "https://github.com/CTTIR/argus-one/issues"
     right:

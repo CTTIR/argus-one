@@ -2,23 +2,35 @@
 
 # Argus One
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21889976.svg)](https://doi.org/10.5281/zenodo.21889976)
+
 A Zotero plugin that identifies duplicates by exact normalized DOI and selects
 newest record values before handing the merge to Zotero's native operation.
 Only personal-library items of the same type are eligible. If PMID or PMCID
 values are malformed or disagree anywhere in a DOI group, the entire group
 stays available for manual review. Missing identifiers are allowed.
 
-## Compatibility and status
+## Install
 
-Version **1.0.0** is in preparation for Zotero 9 through 11.
-The [update manifest](updates.json) lists no releases. Installation is manual.
+1. [Download Argus One 1.0.0 for Zotero (.xpi)](https://zenodo.org/records/21889976/files/argus-one-1.0.0.xpi?download=1). Save the file without extracting it.
+2. In Zotero, open **Tools → Plugins**, click the gear icon and choose **Install Plugin From File…**.
+3. Select `argus-one-1.0.0.xpi` and restart Zotero if prompted.
+
+The [Zenodo record](https://zenodo.org/records/21889976) includes the source archive and
+[SHA-256 checksums](https://zenodo.org/records/21889976/files/SHA256SUMS?download=1).
+The [update feed](updates.json) is empty. Install manually in a disposable
+profile first and back up your full Zotero data directory before merging.
+
+## Compatibility
+
+Argus One supports Zotero 9 through 11.
 
 Earlier Linux tests covered DOI discovery, the Tools menu, merging, and child
 notes. Native Undo was verified on Zotero 10 and 11. **Zotero 9.0.6 lacks merge Undo.** On hosts
 without Undo, a second prompt asks you to confirm a full backup before merging.
 Restoring records from Trash alone cannot reverse a merge.
 
-## Build and install locally
+## Build from source
 
 The tests use Python 3 and Node.js 18+ without any npm dependencies.
 
@@ -35,10 +47,9 @@ Sorted inputs and fixed archive metadata make repeated builds reproducible.
 Use a fresh `--output PATH` for revised builds. The builder protects the plugin
 source, repository root and existing files with different contents.
 
-Keep a full Zotero data-directory backup. First install the XPI in a
-**disposable Zotero profile** using **Tools → Plugins → Install Plugin From File**.
-Review the results there before installing it in the working profile. Source and
-build presence do not mean the plugin is installed or enabled.
+The local source ZIP contains the plugin files. Zenodo archives the full
+repository snapshot. To reproduce the published XPI, the bundled README
+retains its original prepublication wording. Use the citation below for 1.0.0.
 
 ## Usage and merge policy
 
@@ -94,7 +105,7 @@ background merges are performed.
 
 ## Citation
 
-> Raban Heller. *Argus One: DOI-based duplicate merger for Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/argus-one>
+> Raban Heller (2026). *Argus One: DOI-based duplicate merger for Zotero* (Version 1.0.0) [Computer software]. Zenodo. <https://doi.org/10.5281/zenodo.21889976>
 
 Machine-readable citation metadata is available in [`CITATION.cff`](CITATION.cff).
 

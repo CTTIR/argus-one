@@ -6,13 +6,26 @@ author: "Raban Heller"
 
 ![](images/icon.svg){height=139px fig-alt="argus-one hex logo"}
 
-## Version 1.0.0 in preparation
+## Argus One 1.0.0
 
 Argus One uses Zotero's native merge operation after choosing the newest
 record's values and filling valid empty fields. It targets Zotero 9 through 11.
 Earlier Linux checks verified merge and native Undo on Zotero 10 and 11. Zotero 9.0.6
 supports merging but lacks native Undo. You must confirm a full backup on
 hosts without Undo. Restoring from Trash cannot reverse all merge changes.
+
+## Install 1.0.0 {#install}
+
+1. [Download Argus One 1.0.0 for Zotero (.xpi)](https://zenodo.org/records/21889976/files/argus-one-1.0.0.xpi?download=1). Save the file without extracting it.
+2. In Zotero, open **Tools → Plugins**, click the gear icon and choose **Install Plugin From File…**.
+3. Select `argus-one-1.0.0.xpi` and restart Zotero if prompted.
+
+The [Zenodo record](https://zenodo.org/records/21889976) includes the source archive and
+[SHA-256 checksums](https://zenodo.org/records/21889976/files/SHA256SUMS?download=1).
+The update feed is empty. Install manually in a disposable
+profile first and back up your full Zotero data directory before merging.
+
+## Build from source
 
 Run these checks and build from the repository root.
 
@@ -23,8 +36,8 @@ python3 tools/build.py
 python3 tools/build.py --check
 ```
 
-Install `dist/argus-one-1.0.0.xpi` in a disposable Zotero profile first.
-Installation is manual. The update manifest lists no releases.
+The local installer is `dist/argus-one-1.0.0.xpi`. The local source ZIP contains
+only plugin files. Zenodo also provides a full repository snapshot.
 
 ## Review and merge
 
@@ -60,11 +73,11 @@ identifies a group but does not exclude misassignment of metadata.
 
 ## Citation
 
-> Raban Heller. *Argus One: DOI-based duplicate merger for Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/argus-one>
+> Raban Heller (2026). *Argus One: DOI-based duplicate merger for Zotero* (Version 1.0.0) [Computer software]. Zenodo. <https://doi.org/10.5281/zenodo.21889976>
 
 ## Links
 
 - **Source code:** <https://github.com/CTTIR/argus-one>
 - **Issues:** <https://github.com/CTTIR/argus-one/issues>
-- **Releases:** <https://github.com/CTTIR/argus-one/releases>
+- [Version 1.0.0 on Zenodo](https://zenodo.org/records/21889976)
 - **License:** [MIT](https://github.com/CTTIR/argus-one/blob/main/LICENSE)

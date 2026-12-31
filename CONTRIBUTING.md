@@ -24,11 +24,11 @@ Thanks for taking the time to contribute. Argus One is a small, focused Zotero p
 
 - Branch from `main`.
 - Keep changes focused. One logical change per PR.
-- Update `CHANGELOG.md` under `## [Unreleased]`.
+- Update `CHANGELOG.md` under `## Unreleased`.
 - Coordinate version changes with the maintainer.
 - Match the existing plain JavaScript style.
 
-## Preparing version 1.0.0
+## Preparing a new version
 
 1. Check that the plugin manifest, `CITATION.cff`, `.zenodo.json`, changelog
    and current documentation agree on the version and software identity.

@@ -3,6 +3,8 @@ message: If you use this plugin, please cite the software and include the versio
 type: software
 title: 'Argus One: DOI-based duplicate merger for Zotero'
 version: 1.0.0
+date-released: '2026-12-31'
+doi: 10.5281/zenodo.21889976
 authors:
 - family-names: Heller
   given-names: Raban
@@ -17,6 +19,7 @@ abstract: Argus One helps researchers review and merge duplicate references in a
   a later group fails. The plugin supports Zotero 9 through 11. Native merge undo was tested
   with Zotero 10 and 11.
 license: MIT
+repository-artifact: https://zenodo.org/records/21889976
 repository-code: https://github.com/CTTIR/argus-one
 url: https://cttir.github.io/argus-one/
 keywords:
